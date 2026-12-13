@@ -258,3 +258,133 @@ header small {
     grid-template-columns: 1fr;
   }
 }
+
+/* TELA DE LOGIN */
+
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #F5F3EF;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 38px;
+  background: white;
+  border: 1px solid #e8e4de;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px #0000000d;
+}
+
+.login-logo {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: #6F5A4A;
+  color: white;
+}
+
+.login-card h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 32px;
+  color: #6F5A4A;
+}
+
+.login-card > p {
+  margin: 8px 0 30px;
+  text-align: center;
+  color: #817970;
+}
+
+.login-card label {
+  display: block;
+  margin: 18px 0 8px;
+  color: #4A4540;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #dedad4;
+  border-radius: 9px;
+  color: #6F5A4A;
+}
+
+.login-input:focus-within {
+  border-color: #6F5A4A;
+}
+
+.login-input input {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #34312e;
+  font-size: 14px;
+}
+
+.login-botao {
+  width: 100%;
+  height: 48px;
+  margin-top: 25px;
+  border: 0;
+  border-radius: 9px;
+  background: #6F5A4A;
+  color: white;
+  font-weight: 700;
+}
+
+.login-botao:hover {
+  background: #594738;
+}
+
+.login-botao:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.login-card > small {
+  display: block;
+  margin-top: 20px;
+  text-align: center;
+  color: #817970;
+}
+
+.login-erro,
+.erro-global {
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff0ed;
+  color: #a33b2d;
+  font-size: 13px;
+}
+
+.carregando {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #6F5A4A;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 26px 20px;
+  }
+}
