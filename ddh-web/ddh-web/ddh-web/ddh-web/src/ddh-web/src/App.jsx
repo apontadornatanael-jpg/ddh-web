@@ -18,14 +18,46 @@ import Login from "./Login";
 import { supabase } from "./supabase";
 
 const menu = [
-  { nome: "Dashboard", icone: LayoutDashboard, perfis: ["administrador", "escritorio", "campo"] },
-  { nome: "Boletins", icone: ClipboardList, perfis: ["administrador", "escritorio", "campo"] },
-  { nome: "Equipes", icone: Users, perfis: ["administrador", "escritorio"] },
-  { nome: "Sondas", icone: Drill, perfis: ["administrador", "escritorio"] },
-  { nome: "Projetos", icone: FolderKanban, perfis: ["administrador", "escritorio"] },
-  { nome: "Materiais", icone: Package, perfis: ["administrador", "escritorio"] },
-  { nome: "Relatórios", icone: FileBarChart, perfis: ["administrador", "escritorio"] },
-  { nome: "Configurações", icone: Settings, perfis: ["administrador"] }
+  {
+    nome: "Dashboard",
+    icone: LayoutDashboard,
+    perfis: ["administrador", "escritorio", "campo"]
+  },
+  {
+    nome: "Boletins",
+    icone: ClipboardList,
+    perfis: ["administrador", "escritorio", "campo"]
+  },
+  {
+    nome: "Equipes",
+    icone: Users,
+    perfis: ["administrador", "escritorio"]
+  },
+  {
+    nome: "Sondas",
+    icone: Drill,
+    perfis: ["administrador", "escritorio"]
+  },
+  {
+    nome: "Projetos",
+    icone: FolderKanban,
+    perfis: ["administrador", "escritorio"]
+  },
+  {
+    nome: "Materiais",
+    icone: Package,
+    perfis: ["administrador", "escritorio"]
+  },
+  {
+    nome: "Relatórios",
+    icone: FileBarChart,
+    perfis: ["administrador", "escritorio"]
+  },
+  {
+    nome: "Configurações",
+    icone: Settings,
+    perfis: ["administrador"]
+  }
 ];
 
 export default function App() {
@@ -38,10 +70,13 @@ export default function App() {
 
   useEffect(() => {
     let ativo = true;
+    let requisicao = 0;
 
     async function carregarPerfil(user) {
+      const atual = ++requisicao;
+
       if (!user) {
-        if (ativo) {
+        if (ativo && atual === requisicao) {
           setUsuario(null);
           setPerfil(null);
           setCarregando(false);
@@ -49,38 +84,65 @@ export default function App() {
         return;
       }
 
+      setCarregando(true);
+      setErro("");
+
       const { data, error } = await supabase
         .from("perfis_usuarios")
         .select("id, nome, cargo, perfil, ativo")
         .eq("id", user.id)
         .maybeSingle();
 
-      if (!ativo) return;
+      if (!ativo || atual !== requisicao) return;
 
-      if (error || !data || !data.ativo) {
-        await supabase.auth.signOut();
+      if (error) {
+        setErro("Não foi possível consultar seu perfil. Tente novamente.");
+        setUsuario(null);
+        setPerfil(null);
+        setCarregando(false);
+        return;
+      }
+
+      if (!data || !data.ativo) {
         setUsuario(null);
         setPerfil(null);
         setErro("Usuário sem perfil ativo. Procure o administrador.");
         setCarregando(false);
+
+        await supabase.auth.signOut();
         return;
       }
 
       setUsuario(user);
       setPerfil(data);
-      setErro("");
+      setPagina("Dashboard");
       setCarregando(false);
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      carregarPerfil(data.session?.user ?? null);
-    });
+    async function iniciar() {
+      const { data, error } = await supabase.auth.getSession();
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        carregarPerfil(session?.user ?? null);
+      if (!ativo) return;
+
+      if (error) {
+        setErro("Erro ao verificar a sessão.");
+        setCarregando(false);
+        return;
       }
-    );
+
+      await carregarPerfil(data.session?.user ?? null);
+    }
+
+    iniciar();
+
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => {
+          if (ativo) {
+            carregarPerfil(session?.user ?? null);
+          }
+        }, 0);
+      });
 
     return () => {
       ativo = false;
@@ -89,26 +151,39 @@ export default function App() {
   }, []);
 
   async function sair() {
-    await supabase.auth.signOut();
+    setErro("");
+
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      setErro("Não foi possível encerrar a sessão.");
+      return;
+    }
+
     setUsuario(null);
     setPerfil(null);
     setPagina("Dashboard");
   }
 
   if (carregando) {
-    return <div className="carregando">Carregando DDH...</div>;
+    return (
+      <div className="carregando">
+        <Activity size={30} />
+        <p>Carregando DDH...</p>
+      </div>
+    );
   }
 
   if (!usuario || !perfil) {
     return (
       <>
-        <Login onLogin={() => {}} />
-        {erro && <p className="erro-global">{erro}</p>}
+        <Login />
+        {erro && <div className="erro-global">{erro}</div>}
       </>
     );
   }
 
-  const menuPermitido = menu.filter(item =>
+  const menuPermitido = menu.filter((item) =>
     item.perfis.includes(perfil.perfil)
   );
 
@@ -138,10 +213,11 @@ export default function App() {
           <div className="avatar">
             {(perfil.nome || "U").charAt(0).toUpperCase()}
           </div>
+
           {menuAberto && (
             <div>
               <strong>{perfil.nome}</strong>
-              <small>{perfil.perfil}</small>
+              <small>{perfil.cargo || perfil.perfil}</small>
             </div>
           )}
         </div>
@@ -152,6 +228,7 @@ export default function App() {
           <button
             className="botao-menu"
             onClick={() => setMenuAberto(!menuAberto)}
+            aria-label="Abrir ou fechar menu"
           >
             <Menu size={22} />
           </button>
@@ -171,7 +248,9 @@ export default function App() {
           <div className="titulo">
             <div>
               <h1>{pagina}</h1>
-              <p>Bem-vindo ao sistema de gestão DDH.</p>
+              <p>
+                Bem-vindo, {perfil.nome}.
+              </p>
             </div>
           </div>
 
@@ -180,32 +259,43 @@ export default function App() {
               <article>
                 <span>Boletins registrados</span>
                 <strong>—</strong>
-                <small>Dados do Supabase serão integrados</small>
+                <small>Aguardando integração</small>
               </article>
+
               <article>
                 <span>Equipes cadastradas</span>
                 <strong>—</strong>
-                <small>Dados do Supabase serão integrados</small>
+                <small>Aguardando integração</small>
               </article>
+
               <article>
                 <span>Sondas cadastradas</span>
                 <strong>—</strong>
-                <small>Dados do Supabase serão integrados</small>
+                <small>Aguardando integração</small>
               </article>
+
               <article>
                 <span>Projetos cadastrados</span>
                 <strong>—</strong>
-                <small>Dados do Supabase serão integrados</small>
+                <small>Aguardando integração</small>
               </article>
             </div>
           )}
 
           <div className="painel">
             <h2>{pagina}</h2>
+
             <p>
-              Perfil conectado: <strong>{perfil.perfil}</strong>.
-              A estrutura de acesso está preparada.
-              Os módulos operacionais serão integrados em seguida.
+              Módulo preparado para integração com o banco de dados
+              Supabase.
+            </p>
+
+            <p>
+              Usuário: <strong>{usuario.email}</strong>
+            </p>
+
+            <p>
+              Perfil: <strong>{perfil.perfil}</strong>
             </p>
           </div>
         </section>
