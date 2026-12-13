@@ -3,30 +3,31 @@ import { useState } from "react";
 import { supabase } from "./supabase";
 import { Activity, LockKeyhole, Mail } from "lucide-react";
 
-export default function Login({ onLogin }) {
+export default function Login() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
 
-  async function entrar(e) {
-    e.preventDefault();
+  async function entrar(event) {
+    event.preventDefault();
     setErro("");
     setCarregando(true);
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password: senha
-    });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: senha
+      });
 
-    setCarregando(false);
-
-    if (error) {
-      setErro("E-mail ou senha inválidos. Verifique seus dados.");
-      return;
+      if (error) {
+        setErro("E-mail ou senha inválidos. Verifique seus dados.");
+      }
+    } catch {
+      setErro("Não foi possível conectar ao servidor.");
+    } finally {
+      setCarregando(false);
     }
-
-    onLogin(data.user);
   }
 
   return (
@@ -39,26 +40,30 @@ export default function Login({ onLogin }) {
         <h1>DDH</h1>
         <p>Gestão e Controle de Sondagem</p>
 
-        <label>E-mail</label>
+        <label htmlFor="email">E-mail</label>
         <div className="login-input">
           <Mail size={18} />
           <input
+            id="email"
             type="email"
             placeholder="Seu e-mail"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="username"
             required
           />
         </div>
 
-        <label>Senha</label>
+        <label htmlFor="senha">Senha</label>
         <div className="login-input">
           <LockKeyhole size={18} />
           <input
+            id="senha"
             type="password"
             placeholder="Sua senha"
             value={senha}
-            onChange={(e) => setSenha(e.target.value)}
+            onChange={(event) => setSenha(event.target.value)}
+            autoComplete="current-password"
             required
           />
         </div>
